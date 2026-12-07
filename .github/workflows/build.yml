@@ -1,0 +1,35 @@
+name: Build APK
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: |
+          echo "Repo contents:"
+          ls -la
+          ZIP=$(find . -type f -iname 'ProCamera*.zip' | head -n 1)
+          if [ -z "$ZIP" ]; then
+            echo "ERROR: ProCamera.zip was not found in the repository. Upload it (without unzipping) via Add file > Upload files."
+            exit 1
+          fi
+          echo "Using $ZIP"
+          unzip -q -o "$ZIP"
+          ls -la ProCamera
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - name: Build
+        working-directory: ProCamera
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ProCamera-APK
+          path: ProCamera/app/build/outputs/apk/debug/app-debug.apk
